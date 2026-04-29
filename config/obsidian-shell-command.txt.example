@@ -1,0 +1,5 @@
+# Shell Commands plugin command
+/bin/bash /Users/psathyanarayan/Project/scripts/run_daily.sh
+
+# Example with explicit date (debug)
+/bin/bash /Users/psathyanarayan/Project/scripts/run_daily.sh --date 2026-04-25 --force

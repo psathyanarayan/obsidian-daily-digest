@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Second Brain — Daily Journal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0f1117;
+      --surface:    #161b27;
+      --surface2:   #1c2133;
+      --border:     #252d42;
+      --border-hi:  #3d4f72;
+      --accent:     #4f6ef7;
+      --accent-dim: rgba(79,110,247,.12);
+      --text:       #e1e6f0;
+      --text-2:     #8b93a8;
+      --text-3:     #555e76;
+      --green:      #3ecf8e;
+      --red:        #f26d6d;
+      --radius-sm:  6px;
+      --radius:     10px;
+      --radius-lg:  14px;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+
+    /* ── Layout ─────────────────────────────────────────────── */
+    .shell {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────────── */
+    aside {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 20px;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 4px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: var(--radius-sm);
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .brand-name { font-size: .95rem; font-weight: 600; letter-spacing: -.01em; }
+    .brand-sub  { font-size: .7rem; color: var(--text-3); margin-top: 1px; }
+
+    .sidebar-label {
+      font-size: .65rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--text-3); padding: 4px 8px; margin-top: 8px;
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 7px 10px; border-radius: var(--radius-sm);
+      font-size: .85rem; color: var(--text-2); cursor: pointer;
+      transition: background .15s, color .15s;
+      user-select: none;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: var(--accent-dim); color: var(--accent); font-weight: 500; }
+    .nav-item .icon { font-size: 14px; width: 18px; text-align: center; }
+
+    .sidebar-date {
+      margin-top: auto;
+      padding: 14px 10px;
+      border-top: 1px solid var(--border);
+    }
+    .sidebar-date .day { font-size: 1.05rem; font-weight: 600; }
+    .sidebar-date .full-date { font-size: .75rem; color: var(--text-3); margin-top: 2px; }
+
+    /* ── Main ─────────────────────────────────────────────────── */
+    main {
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: 52px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      padding: 0 28px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .topbar-title { font-size: .9rem; font-weight: 500; }
+    .topbar-sub   { font-size: .8rem; color: var(--text-3); margin-left: 2px; }
+    .topbar-actions { margin-left: auto; display: flex; gap: 8px; }
+    .tb-btn {
+      padding: 5px 12px; font-size: .78rem; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text-2); cursor: pointer; font-family: inherit;
+      transition: all .15s;
+    }
+    .tb-btn:hover { border-color: var(--border-hi); color: var(--text); }
+    .tb-btn.primary {
+      background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500;
+    }
+    .tb-btn.primary:hover { background: #3d5ce0; border-color: #3d5ce0; }
+
+    /* ── Chat scroll ─────────────────────────────────────────── */
+    .chat-scroll {
+      flex: 1; overflow-y: auto;
+      padding: 32px 28px 20px;
+      display: flex; flex-direction: column; gap: 24px;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 4px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── Message ─────────────────────────────────────────────── */
+    .msg { display: flex; gap: 12px; max-width: 800px; }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+
+    .avatar {
+      width: 32px; height: 32px; border-radius: var(--radius-sm); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+      margin-top: 2px;
+    }
+    .avatar.ai   { background: var(--surface2); border: 1px solid var(--border); }
+    .avatar.user { background: var(--accent); }
+
+    .msg-body { display: flex; flex-direction: column; gap: 4px; }
+    .msg-meta {
+      font-size: .72rem; color: var(--text-3); display: flex; gap: 8px; align-items: center;
+    }
+    .msg.user .msg-meta { flex-direction: row-reverse; }
+    .msg-name { font-weight: 500; color: var(--text-2); }
+
+    .bubble {
+      padding: 13px 16px; border-radius: var(--radius-lg);
+      font-size: .9rem; line-height: 1.7;
+      animation: fade-up .2s ease both;
+    }
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .bubble.ai {
+      background: var(--surface); border: 1px solid var(--border);
+      border-top-left-radius: 3px; color: var(--text);
+    }
+    .bubble.user {
+      background: var(--accent); color: #fff;
+      border-top-right-radius: 3px;
+    }
+
+    /* Markdown inside AI bubble */
+    .bubble.ai h3  { font-family: 'Lora', serif; font-weight: 400; font-size: .95rem; color: var(--text); margin: 12px 0 4px; }
+    .bubble.ai p   { margin-bottom: 6px; }
+    .bubble.ai ul  { padding-left: 18px; }
+    .bubble.ai li  { margin-bottom: 3px; }
+    .bubble.ai strong { color: var(--text); font-weight: 600; }
+    .bubble.ai em     { color: var(--text-2); }
+    .bubble.ai code   { font-family: 'SF Mono', monospace; font-size: .82rem; background: var(--surface2); padding: 1px 5px; border-radius: 3px; }
+
+    /* Image strip */
+    .img-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .img-thumb { width: 80px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); opacity: .9; }
+
+    /* Typing */
+    .typing-dots { display: flex; align-items: center; gap: 4px; padding: 4px 0; }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--text-3);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    .dot:nth-child(2) { animation-delay: .2s; }
+    .dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes pulse { 0%,80%,100% { opacity: .3; } 40% { opacity: 1; } }
+
+    /* ── Composer ────────────────────────────────────────────── */
+    .composer {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      padding: 16px 28px 20px;
+    }
+
+    /* Image previews */
+    .preview-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .preview-item  { position: relative; }
+    .preview-item img { width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-sm); display: block; border: 1px solid var(--border); }
+    .preview-rm {
+      position: absolute; top: -5px; right: -5px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--border-hi);
+      color: var(--text-2); font-size: 11px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background .15s;
+    }
+    .preview-rm:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .input-row {
+      display: flex; align-items: flex-end; gap: 8px;
+    }
+    .input-wrap {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 10px 12px;
+      transition: border-color .15s;
+    }
+    .input-wrap:focus-within { border-color: var(--border-hi); }
+
+    textarea {
+      width: 100%; background: transparent; border: none; outline: none;
+      color: var(--text); font-family: inherit; font-size: .9rem;
+      resize: none; min-height: 44px; max-height: 180px;
+      line-height: 1.6;
+    }
+    textarea::placeholder { color: var(--text-3); }
+
+    .composer-actions { display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); margin-top: 8px; }
+    .composer-hint { font-size: .72rem; color: var(--text-3); margin-left: auto; }
+
+    .c-btn {
+      padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: transparent; color: var(--text-2); font-size: .78rem;
+      cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 5px;
+      transition: all .15s;
+    }
+    .c-btn:hover { border-color: var(--border-hi); color: var(--text); background: var(--surface2); }
+
+    .send-btn {
+      padding: 8px 18px; border-radius: var(--radius-sm);
+      background: var(--accent); border: none; color: #fff;
+      font-size: .85rem; font-weight: 500; font-family: inherit;
+      cursor: pointer; transition: background .15s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .send-btn:hover   { background: #3d5ce0; }
+    .send-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .send-btn:active:not(:disabled) { background: #3351c5; }
+
+    /* ── Toast ───────────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--surface); border: 1px solid var(--border-hi);
+      border-radius: var(--radius); padding: 10px 18px;
+      font-size: .82rem; color: var(--green);
+      box-shadow: 0 4px 24px rgba(0,0,0,.5);
+      opacity: 0; transition: opacity .25s, transform .25s;
+      z-index: 100; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Drop zone ───────────────────────────────────────────── */
+    .drop-overlay {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(15,17,23,.85);
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+    }
+    .drop-overlay.active { display: flex; }
+    .drop-box {
+      border: 2px dashed var(--border-hi); border-radius: var(--radius-lg);
+      padding: 48px 72px; text-align: center;
+    }
+    .drop-box .icon { font-size: 2rem; margin-bottom: 8px; }
+    .drop-box p { color: var(--text-2); font-size: .9rem; }
+
+    #file-input { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="drop-overlay" id="drop-overlay">
+  <div class="drop-box">
+    <div class="icon">📎</div>
+    <p>Drop images to attach</p>
+  </div>
+</div>
+
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside>
+    <div class="brand">
+      <div class="brand-icon">✦</div>
+      <div>
+        <div class="brand-name">Second Brain</div>
+        <div class="brand-sub">Journal Assistant</div>
+      </div>
+    </div>
+
+    <div class="sidebar-label">Journal</div>
+    <div class="nav-item active" id="nav-today">
+      <span class="icon">◈</span> Today's Entry
+    </div>
+    <div class="nav-item" onclick="openObsidian()">
+      <span class="icon">↗</span> Open in Obsidian
+    </div>
+
+    <div class="sidebar-label">Sources</div>
+    <div class="nav-item">
+      <span class="icon">◉</span> Expenses
+    </div>
+    <div class="nav-item">
+      <span class="icon">◉</span> Calendar
+    </div>
+    <div class="nav-item">
+      <span class="icon">◉</span> Browser
+    </div>
+
+    <div class="sidebar-date">
+      <div class="day" id="sb-day"></div>
+      <div class="full-date" id="sb-date"></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main>
+    <div class="topbar">
+      <div>
+        <span class="topbar-title">Daily Journal</span>
+        <span class="topbar-sub" id="topbar-date"></span>
+      </div>
+      <div class="topbar-actions">
+        <button class="tb-btn" onclick="runPipeline()">↻ Regenerate Pulse</button>
+        <button class="tb-btn primary" onclick="openObsidian()">Open in Obsidian ↗</button>
+      </div>
+    </div>
+
+    <div class="chat-scroll" id="chat-scroll"></div>
+
+    <div class="composer">
+      <div class="preview-strip" id="preview-strip"></div>
+      <div class="input-row">
+        <div class="input-wrap">
+          <textarea id="text-input" rows="2" placeholder="What happened today? Write freely — I'll polish it into your journal…"></textarea>
+          <div class="composer-actions">
+            <label class="c-btn" for="file-input">
+              <span>📎</span> Attach Photo
+            </label>
+            <span class="composer-hint">Enter to send · Shift+Enter for new line</span>
+            <button class="send-btn" id="send-btn" disabled>
+              Send <span>→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<input type="file" id="file-input" accept="image/*" multiple />
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── Date setup ─────────────────────────────────────────────────── */
+const now = new Date();
+const dayName = now.toLocaleDateString('en-IN', { weekday: 'long' });
+const fullDate = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+const timeStr  = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+document.getElementById('sb-day').textContent   = dayName;
+document.getElementById('sb-date').textContent  = fullDate;
+document.getElementById('topbar-date').textContent = ' · ' + fullDate;
+
+/* ── State ──────────────────────────────────────────────────────── */
+const chatScroll   = document.getElementById('chat-scroll');
+const textInput    = document.getElementById('text-input');
+const sendBtn      = document.getElementById('send-btn');
+const fileInput    = document.getElementById('file-input');
+const previewStrip = document.getElementById('preview-strip');
+const toast        = document.getElementById('toast');
+const dropOverlay  = document.getElementById('drop-overlay');
+
+let images = []; // { dataUrl }
+
+/* ── Greeting ───────────────────────────────────────────────────── */
+const greetingHour = now.getHours();
+const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
+
+addMsg('ai', `${greeting}.\n\nThis is your daily journal space. Tell me about your day in your own words — thoughts, events, wins, frustrations. You can also attach photos.\n\nI'll clean up your writing and save a polished entry to your Obsidian vault, alongside your expense, calendar, and browser data.`);
+
+/* ── Add message ────────────────────────────────────────────────── */
+function addMsg(role, text, imgUrls) {
+  const wrap = document.createElement('div');
+  wrap.className = `msg ${role}`;
+
+  const av = document.createElement('div');
+  av.className = `avatar ${role}`;
+  av.textContent = role === 'ai' ? '✦' : '↑';
+
+  const body = document.createElement('div');
+  body.className = 'msg-body';
+
+  const meta = document.createElement('div');
+  meta.className = 'msg-meta';
+  const name = document.createElement('span');
+  name.className = 'msg-name';
+  name.textContent = role === 'ai' ? 'Second Brain' : 'You';
+  const ts = document.createElement('span');
+  ts.textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  meta.append(name, ts);
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${role}`;
+  bubble.innerHTML = renderMarkdown(text);
+
+  if (imgUrls && imgUrls.length) {
+    const strip = document.createElement('div');
+    strip.className = 'img-strip';
+    imgUrls.forEach(src => {
+      const img = document.createElement('img');
+      img.src = src; img.className = 'img-thumb';
+      strip.appendChild(img);
+    });
+    bubble.appendChild(strip);
+  }
+
+  body.append(meta, bubble);
+  wrap.append(av, body);
+  chatScroll.appendChild(wrap);
+  chatScroll.scrollTo({ top: chatScroll.scrollHeight, behavior: 'smooth' });
+  return wrap;
+}
+
+/* ── Markdown ────────────────────────────────────────────────────── */
+function renderMarkdown(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`(.+?)`/g,'<code>$1</code>')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^## (.+)$/gm,'<h3>$1</h3>')
+    .replace(/\n/g,'<br>');
+}
+
+/* ── Typing ──────────────────────────────────────────────────────── */
+function showTyping() {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ai'; wrap.id = 'typing';
+  const av = document.createElement('div');
+  av.className = 'avatar ai'; av.textContent = '✦';
+  const body = document.createElement('div');
+  body.className = 'msg-body';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ai';
+  bubble.innerHTML = '<div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  body.appendChild(bubble);
+  wrap.append(av, body);
+  chatScroll.appendChild(wrap);
+  chatScroll.scrollTo({ top: chatScroll.scrollHeight, behavior: 'smooth' });
+}
+function hideTyping() { document.getElementById('typing')?.remove(); }
+
+/* ── Send button state ───────────────────────────────────────────── */
+function syncSend() { sendBtn.disabled = !textInput.value.trim() && !images.length; }
+textInput.addEventListener('input', () => {
+  textInput.style.height = 'auto';
+  textInput.style.height = Math.min(textInput.scrollHeight, 180) + 'px';
+  syncSend();
+});
+
+textInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!sendBtn.disabled) send(); }
+});
+sendBtn.addEventListener('click', send);
+
+/* ── Images ──────────────────────────────────────────────────────── */
+function addImages(files) {
+  [...files].forEach(f => {
+    if (!f.type.startsWith('image/')) return;
+    const r = new FileReader();
+    r.onload = e => { images.push({ dataUrl: e.target.result }); renderPreviews(); syncSend(); };
+    r.readAsDataURL(f);
+  });
+}
+function renderPreviews() {
+  previewStrip.innerHTML = '';
+  images.forEach((item, i) => {
+    const wrap = document.createElement('div'); wrap.className = 'preview-item';
+    const img = document.createElement('img'); img.src = item.dataUrl;
+    const rm = document.createElement('button'); rm.className = 'preview-rm'; rm.textContent = '×';
+    rm.onclick = () => { images.splice(i, 1); renderPreviews(); syncSend(); };
+    wrap.append(img, rm);
+    previewStrip.appendChild(wrap);
+  });
+}
+fileInput.addEventListener('change', () => addImages(fileInput.files));
+
+/* ── Drag & drop ─────────────────────────────────────────────────── */
+document.addEventListener('dragover', e => { e.preventDefault(); dropOverlay.classList.add('active'); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) dropOverlay.classList.remove('active'); });
+document.addEventListener('drop', e => { e.preventDefault(); dropOverlay.classList.remove('active'); addImages(e.dataTransfer.files); });
+
+/* ── Send ────────────────────────────────────────────────────────── */
+async function send() {
+  const text = textInput.value.trim();
+  const urls = images.map(i => i.dataUrl);
+
+  addMsg('user', text || '(photos attached)', urls.length ? urls : null);
+  textInput.value = ''; textInput.style.height = 'auto';
+  images = []; renderPreviews(); syncSend();
+  sendBtn.disabled = true;
+  showTyping();
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, images: urls }),
+    });
+    const data = await res.json();
+    hideTyping();
+    if (data.error) {
+      addMsg('ai', `There was a problem: ${data.error}`);
+    } else {
+      addMsg('ai', data.polished || 'Your entry has been saved.');
+      showToast('Entry saved · Pulse regenerating…');
+    }
+  } catch (err) {
+    hideTyping();
+    addMsg('ai', `Could not reach the server. Make sure \`journal_chat_server.py\` is running.\n\n\`${err}\``);
+  }
+  syncSend();
+}
+
+/* ── Toast ───────────────────────────────────────────────────────── */
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+/* ── Regenerate ──────────────────────────────────────────────────── */
+async function runPipeline() {
+  showToast('Regenerating pulse…');
+}
+
+/* ── Open Obsidian ───────────────────────────────────────────────── */
+function openObsidian() {
+  const dateStr = now.toISOString().split('T')[0];
+  window.location.href = `obsidian://open?vault=Journel&file=Journals/${dateStr}`;
+}
+</script>
+</body>
+</html>

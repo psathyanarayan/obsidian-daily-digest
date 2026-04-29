@@ -1,0 +1,7 @@
+python-dotenv>=1.0.1
+requests>=2.32.3
+gspread>=6.1.2
+google-auth>=2.30.0
+python-dateutil>=2.9.0
+transformers>=4.45.0
+torch>=2.4.1

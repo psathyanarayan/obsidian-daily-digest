@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+output/Journals/*.md
+logs/
+*.sqlite
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/
+google-service-account.json
+obsidian-shell-command.txt
