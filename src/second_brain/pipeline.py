@@ -57,6 +57,15 @@ def run_pipeline(
         explicit_file=settings.previous_note_file,
     )
     sentiment = SentimentAnalyzer(settings).analyze(previous_text)
+    # Analyze sentiment based on TODAY's activity data
+    sentiment_analyzer = SentimentAnalyzer(settings)
+    activity_context = {
+        "calendar": calendar,
+        "expenses": expenses,
+        "browser": browser,
+        "chat_entry": chat_entry,
+    }
+    sentiment = sentiment_analyzer.analyze_today_activity(activity_context)
 
     metrics = {
         "expenses": expenses,

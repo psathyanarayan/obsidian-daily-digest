@@ -73,20 +73,12 @@ def fetch_google_calendar(settings: Settings, target_date: date) -> tuple[dict, 
             duration_mins = 0
             time_str = "All-day"
 
-        # Simple keyword categorisation
-        title_lower = summary.lower()
-        if any(k in title_lower for k in ["meet", "call", "sync", "standup", "interview", "review", "1:1"]):
-            cat = "Meetings"
-        elif any(k in title_lower for k in ["gym", "workout", "run", "yoga", "walk", "exercise"]):
-            cat = "Health"
-        elif any(k in title_lower for k in ["lunch", "dinner", "breakfast", "coffee", "eat", "food"]):
-            cat = "Personal"
-        elif any(k in title_lower for k in ["focus", "deep work", "coding", "dev", "build", "write"]):
-            cat = "Deep Work"
-        elif any(k in title_lower for k in ["birthday", "party", "event", "celebrate"]):
-            cat = "Social"
-        else:
-            cat = "Other"
+        # Use LLM to categorize the event
+        cat = categorize_event_with_llm(
+            event_title=summary,
+            description=item.get("description", ""),
+            settings=settings,
+        )
 
         total_minutes += duration_mins
         category_minutes[cat] = category_minutes.get(cat, 0) + duration_mins
@@ -108,3 +100,49 @@ def fetch_google_calendar(settings: Settings, target_date: date) -> tuple[dict, 
     }
 
     return payload, SourceStatus("google_calendar", True, f"Fetched {len(events)} events", len(events))
+
+
+def categorize_event_with_llm(event_title: str, description: str = "", settings: Settings = None) -> str:
+    """
+    Use local Ollama to intelligently categorize calendar event.
+    Falls back to keyword matching if LLM fails.
+    """
+    from second_brain.ai.ollama_client import call_ollama
+
+    prompt = f"""Categorize this calendar event into ONE of these categories:
+Meetings, Health, Personal, Deep Work, Social, Other
+
+Event Title: {event_title}
+Description: {description}
+
+Respond with ONLY the category name, nothing else."""
+
+    try:
+        response = call_ollama(
+            prompt=prompt,
+            model="gemma4:e2b",
+            settings=settings,
+        )
+        category = response.strip().title()
+        valid_cats = {"Meetings", "Health", "Personal", "Deep Work", "Social", "Other"}
+        return category if category in valid_cats else "Other"
+    except Exception:
+        # Fallback to keyword matching if LLM fails
+        return _categorize_by_keywords(event_title)
+
+
+def _categorize_by_keywords(title: str) -> str:
+    """Fallback: Simple keyword-based categorization."""
+    title_lower = title.lower()
+    if any(k in title_lower for k in ["meet", "call", "sync", "standup", "interview", "review", "1:1"]):
+        return "Meetings"
+    elif any(k in title_lower for k in ["gym", "workout", "run", "yoga", "walk", "exercise"]):
+        return "Health"
+    elif any(k in title_lower for k in ["lunch", "dinner", "breakfast", "coffee", "eat", "food"]):
+        return "Personal"
+    elif any(k in title_lower for k in ["focus", "deep work", "coding", "dev", "build", "write"]):
+        return "Deep Work"
+    elif any(k in title_lower for k in ["birthday", "party", "event", "celebrate"]):
+        return "Social"
+    else:
+        return "Other"

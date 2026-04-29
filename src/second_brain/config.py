@@ -87,7 +87,7 @@ def load_settings(project_root: Path) -> Settings:
         obsidian_journals_subdir=os.getenv("OBSIDIAN_JOURNALS_SUBDIR", "Journals"),
         repo_output_dir=repo_output_dir,
         ollama_endpoint=os.getenv("OLLAMA_ENDPOINT", "http://localhost:11434/api/generate"),
-        ollama_model_fast=os.getenv("OLLAMA_MODEL_FAST", "qwen2.5:3b-instruct"),
+        ollama_model_fast=os.getenv("OLLAMA_MODEL_FAST", "gemma4:e2b"),
         ollama_model_quality=os.getenv("OLLAMA_MODEL_QUALITY", "llama3.1:8b-instruct-q4_K_M"),
         ollama_timeout_seconds=int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "45")),
         sentiment_enabled=_env_bool("SENTIMENT_ENABLED", True),

@@ -28,7 +28,7 @@ python -m second_brain.cli --date 2026-04-25
 
 ### Ollama (M1 8GB optimized)
 ```bash
-ollama pull qwen2.5:3b-instruct
+ollama pull gemma4:e2b
 ollama pull llama3.1:8b-instruct-q4_K_M
 ```
 

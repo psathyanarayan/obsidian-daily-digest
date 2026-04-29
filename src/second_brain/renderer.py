@@ -241,13 +241,13 @@ pie title Browser Activity Split
 
 ## 🎭 Mood Tracker
 
-**Yesterday's Mood:** {mood_display}
+**Today's Mood:** {mood_display}
 **Positivity Score:** {mood_score_pct}%
 
 ```mermaid
 xychart-beta
     title "Mood Positivity"
-    x-axis ["Yesterday"]
+    x-axis ["Today"]
     y-axis 0 --> 100
     bar [{mood_score_pct}]
 ```
